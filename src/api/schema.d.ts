@@ -298,6 +298,13 @@ export interface components {
             quarantined: number;
             /** Quarantine Reason */
             quarantine_reason?: string | null;
+            /** Blocked Reason */
+            blocked_reason?: string | null;
+            /**
+             * Overlap Skips
+             * @default 0
+             */
+            overlap_skips: number;
         };
         /** WorkspaceContext */
         WorkspaceContext: {

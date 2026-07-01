@@ -21,6 +21,7 @@ export function Queue() {
                 <td>{i.confidence?.toFixed(2) ?? "—"}</td>
                 <td>
                   {i.quarantined ? <span className="pill pill-escalate" title={i.quarantine_reason ?? ""}>quarantined</span> : null}
+                  {i.blocked_reason ? <span className="pill pill-warn" title={i.blocked_reason}>deferred</span> : null}
                   {i.low_confidence_review ? <span className="pill pill-warn">low-conf</span> : null}
                 </td>
               </tr>
