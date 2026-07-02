@@ -30,5 +30,14 @@ export const useQueue = () =>
 export const useDecisions = () =>
   useQuery({ queryKey: ["decisions"], queryFn: async () => unwrap(await api.GET("/api/v1/decisions")) });
 
+export const useFleetHealth = () =>
+  useQuery({ queryKey: ["fleet-health"], queryFn: async () => unwrap(await api.GET("/api/v1/fleet/health")), refetchInterval: REFETCH });
+
+export const useEvents = () =>
+  useQuery({ queryKey: ["events"], queryFn: async () => unwrap(await api.GET("/api/v1/events")), refetchInterval: REFETCH });
+
+export const useRunHealth = () =>
+  useQuery({ queryKey: ["run-health"], queryFn: async () => unwrap(await api.GET("/api/v1/run-health")), refetchInterval: REFETCH });
+
 export const useAttempts = () =>
   useQuery({ queryKey: ["attempts"], queryFn: async () => unwrap(await api.GET("/api/v1/attempts")) });

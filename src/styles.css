@@ -46,3 +46,18 @@ table.grid { width: 100%; border-collapse: collapse; }
 .pill-muted { background: rgba(139,148,158,.15); color: var(--muted); }
 
 .foot { margin-top: 14px; text-align: center; }
+
+/* run-health strip */
+.runhealth { margin: 14px 0 4px; }
+.verdict { display: inline-block; padding: 4px 12px; border-radius: 8px; font-weight: 700;
+  letter-spacing: .04em; margin-bottom: 8px; }
+.verdict-ok { background: rgba(46,160,67,.15); color: var(--fleet); border: 1px solid var(--fleet); }
+.verdict-bad { background: rgba(248,81,73,.15); color: var(--escalate); border: 1px solid var(--escalate); }
+
+/* fleet header bar */
+.fleetbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 12px; border-bottom: 1px solid var(--line); }
+
+/* cost trend */
+.trend { display: flex; align-items: center; gap: 20px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 8px 0 12px; }

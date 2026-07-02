@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { MetricsStrip } from "./components/MetricsStrip";
+import { RunHealthStrip } from "./components/RunHealthStrip";
+import { CostTrend } from "./components/CostTrend";
 import { Fleet } from "./pages/Fleet";
 import { Queue } from "./pages/Queue";
 import { Decisions } from "./pages/Decisions";
 import { Attempts } from "./pages/Attempts";
+import { Activity } from "./pages/Activity";
 import { useContext_, useHealth } from "./lib/queries";
 
-const TABS = ["Fleet", "Queue", "Decisions", "Attempts"] as const;
+const TABS = ["Fleet", "Activity", "Queue", "Decisions", "Attempts"] as const;
 type Tab = (typeof TABS)[number];
 
 function HeaderBar() {
@@ -34,7 +37,9 @@ export default function App() {
   return (
     <div className="app">
       <HeaderBar />
+      <RunHealthStrip />
       <MetricsStrip />
+      <CostTrend />
       <nav className="tabs">
         {TABS.map((t) => (
           <button key={t} className={t === tab ? "tab tab-active" : "tab"} onClick={() => setTab(t)}>
@@ -44,6 +49,7 @@ export default function App() {
       </nav>
       <main className="content">
         {tab === "Fleet" && <Fleet />}
+        {tab === "Activity" && <Activity />}
         {tab === "Queue" && <Queue />}
         {tab === "Decisions" && <Decisions />}
         {tab === "Attempts" && <Attempts />}

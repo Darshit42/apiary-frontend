@@ -123,6 +123,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Events */
+        get: operations["events_api_v1_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fleet Health Endpoint */
+        get: operations["fleet_health_endpoint_api_v1_fleet_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/run-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run Health Endpoint */
+        get: operations["run_health_endpoint_api_v1_run_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/": {
         parameters: {
             query?: never;
@@ -165,6 +216,33 @@ export interface components {
              */
             nudges: number;
         };
+        /** AgentHealth */
+        AgentHealth: {
+            /** Agent Id */
+            agent_id: string;
+            /** State */
+            state: string;
+            /** Current Issue */
+            current_issue?: number | null;
+            /**
+             * Tokens Since Last Pr
+             * @default 0
+             */
+            tokens_since_last_pr: number;
+            /**
+             * Nudges
+             * @default 0
+             */
+            nudges: number;
+            /** Last Heartbeat */
+            last_heartbeat?: string | null;
+            /** Heartbeat Age Seconds */
+            heartbeat_age_seconds?: number | null;
+            /** Uptime Seconds */
+            uptime_seconds?: number | null;
+            /** State Age Seconds */
+            state_age_seconds?: number | null;
+        };
         /** Attempt */
         Attempt: {
             /** Issue Number */
@@ -196,6 +274,26 @@ export interface components {
             outcome: string;
             /** Created At */
             created_at?: string | null;
+        };
+        /** CostPoint */
+        CostPoint: {
+            /** Ts */
+            ts: string;
+            /** Cumulative Tokens */
+            cumulative_tokens: number;
+            /** Cumulative Usd */
+            cumulative_usd: number;
+        };
+        /** CycleStatus */
+        CycleStatus: {
+            /** Component */
+            component: string;
+            /** Last Run At */
+            last_run_at?: string | null;
+            /** Age Seconds */
+            age_seconds?: number | null;
+            /** Stale */
+            stale: boolean;
         };
         /** Decision */
         Decision: {
@@ -232,6 +330,32 @@ export interface components {
             superseded: number;
             /** Decided At */
             decided_at?: string | null;
+        };
+        /** Event */
+        Event: {
+            /** Ts */
+            ts: string;
+            /** Kind */
+            kind: string;
+            /** Agent Id */
+            agent_id?: string | null;
+            /** Issue Number */
+            issue_number?: number | null;
+            /** Detail */
+            detail?: string | null;
+        };
+        /** FleetHealth */
+        FleetHealth: {
+            /** Agents */
+            agents: components["schemas"]["AgentHealth"][];
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Cycles */
+            cycles: components["schemas"]["CycleStatus"][];
+            /** Timers Firing */
+            timers_firing: boolean;
         };
         /** Health */
         Health: {
@@ -270,6 +394,11 @@ export interface components {
             total_cost_usd: number;
             /** Fleet Cost Usd */
             fleet_cost_usd: number;
+            /**
+             * Cost Series
+             * @default []
+             */
+            cost_series: components["schemas"]["CostPoint"][];
         };
         /** QueueIssue */
         QueueIssue: {
@@ -305,6 +434,34 @@ export interface components {
              * @default 0
              */
             overlap_skips: number;
+        };
+        /** RateHealth */
+        RateHealth: {
+            /** Remaining */
+            remaining?: number | null;
+            /** Limit */
+            limit?: number | null;
+            /** Min Remaining */
+            min_remaining?: number | null;
+            /**
+             * Samples
+             * @default 0
+             */
+            samples: number;
+            /** Healthy */
+            healthy: boolean;
+        };
+        /** RunHealth */
+        RunHealth: {
+            /** Fail To Start */
+            fail_to_start: number;
+            /** Unresolved Stalls */
+            unresolved_stalls: number;
+            rate: components["schemas"]["RateHealth"];
+            /** Timers Firing */
+            timers_firing: boolean;
+            /** Ok */
+            ok: boolean;
         };
         /** WorkspaceContext */
         WorkspaceContext: {
@@ -460,6 +617,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Metrics"];
+                };
+            };
+        };
+    };
+    events_api_v1_events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"][];
+                };
+            };
+        };
+    };
+    fleet_health_endpoint_api_v1_fleet_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetHealth"];
+                };
+            };
+        };
+    };
+    run_health_endpoint_api_v1_run_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunHealth"];
                 };
             };
         };

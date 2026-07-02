@@ -6,6 +6,25 @@ export function fmtPct(v: number | null | undefined): string {
 export function fmtUsd(v: number | null | undefined): string {
   return v === null || v === undefined ? "—" : `$${v.toFixed(4)}`;
 }
+export function fmtAge(s: number | null | undefined): string {
+  if (s === null || s === undefined) return "—";
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`;
+  return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+}
+
+// Colour for a timeline event kind (good / bad / neutral).
+const EVENT_CLASS: Record<string, string> = {
+  agent_spawned: "pill pill-fleet", claimed: "pill pill-fleet", pr_opened: "pill pill-fleet",
+  lease_extended: "pill pill-muted", reclaimed: "pill pill-warn", nudged: "pill pill-warn",
+  deferred: "pill pill-muted", session_reaped: "pill pill-muted", poll_reaped: "pill pill-muted",
+  kicked: "pill pill-escalate", quarantined: "pill pill-escalate",
+  token_cap_kill: "pill pill-escalate", fail_to_start: "pill pill-escalate",
+  blocked_permission: "pill pill-escalate",
+};
+export function EventPill({ kind }: { kind: string }) {
+  return <span className={EVENT_CLASS[kind] ?? "pill pill-muted"}>{kind}</span>;
+}
 
 const ROUTE_CLASS: Record<string, string> = {
   fleet: "pill pill-fleet",
