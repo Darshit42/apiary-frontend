@@ -61,3 +61,24 @@ table.grid { width: 100%; border-collapse: collapse; }
 /* cost trend */
 .trend { display: flex; align-items: center; gap: 20px; background: var(--panel);
   border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 8px 0 12px; }
+
+/* auth */
+.authwrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.authcard { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 28px; width: 100%; max-width: 380px; }
+.authlabel { display: block; color: var(--muted); font-size: 12px; margin: 12px 0 4px; }
+.authinput { width: 100%; background: var(--bg); color: var(--fg); border: 1px solid var(--line);
+  border-radius: 8px; padding: 9px 11px; font: inherit; }
+.authinput:focus { outline: none; border-color: var(--accent); }
+.authbtn { width: 100%; margin-top: 18px; background: var(--accent); color: #fff; border: none;
+  border-radius: 8px; padding: 10px; font: inherit; font-weight: 600; cursor: pointer; }
+.authbtn:disabled { opacity: .6; cursor: default; }
+.autherr { margin-top: 12px; color: var(--escalate); font-size: 13px; }
+.orgselect { background: var(--bg); color: var(--fg); border: 1px solid var(--line);
+  border-radius: 8px; padding: 5px 8px; font: inherit; }
+
+/* invite modal */
+.modalback { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex;
+  align-items: center; justify-content: center; z-index: 50; }
+.modal { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 22px; width: 100%; max-width: 360px; }
