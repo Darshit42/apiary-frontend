@@ -4,9 +4,22 @@ Read-only Apiary dashboard. **React + Vite + TypeScript.** Talks **only** to the
 backend, via a **typed client generated from the backend's OpenAPI spec** — never to
 the engine, never to a database, no hand-written API types.
 
-Read-only slice: pages for **Fleet · Queue · Decisions · Attempts** + a top metrics
-strip. Auth is stubbed (identity from `/api/v1/context`); approvals/write-back are a
-later stage.
+Pages for **Fleet · Queue · Decisions · Attempts** + a top metrics strip, behind
+**session auth**. Approvals/write-back are a later stage.
+
+## Auth
+
+The app is gated by `useMe` (`src/lib/auth.ts`): it calls `GET /api/v1/auth/me`, and
+a 401 means logged out → the login/signup page (`src/pages/AuthPage.tsx`) renders
+instead of the dashboard. The session is an **httpOnly cookie** the browser sends
+automatically — the client (`src/api/client.ts`) sets `credentials: "include"`, and
+the app never reads or stores a token. `AccountBar` provides a multi-org switcher,
+the current role, an **Invite** action shown only to owner/admin (the backend
+enforces it regardless), and sign-out. Public signup creates a new org (you become
+owner) or, with an invite token, joins an existing org at the invited role.
+
+> Dev note: the backend must allow this origin for credentialed CORS — run the dev
+> server on `http://localhost:5173` (the backend's configured `frontend_origin`).
 
 ## Contract / codegen
 
