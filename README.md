@@ -4,8 +4,19 @@ Read-only Apiary dashboard. **React + Vite + TypeScript.** Talks **only** to the
 backend, via a **typed client generated from the backend's OpenAPI spec** — never to
 the engine, never to a database, no hand-written API types.
 
-Pages for **Fleet · Queue · Decisions · Attempts** + a top metrics strip, behind
-**session auth**. Approvals/write-back are a later stage.
+A **Workspace** view (connect a repo, assign a preset fleet) plus engine pages for
+**Fleet · Queue · Decisions · Attempts** + a top metrics strip, behind **session
+auth**. Approvals/write-back are a later stage.
+
+## Workspace (Stage 4a)
+
+The default **Workspace** tab shows the logged-in org's connected repo + assigned
+preset fleet (org-scoped server-side, so only their own). Owner/admin can connect a
+repo (repo slug + fine-grained PAT, validated + encrypted server-side) and pick a
+preset fleet; members see it read-only. The raw token is never shown — only
+connected / last-4 / login. Engine tabs stay disabled until a repo is connected and
+a fleet assigned, so an org never sees data that isn't set up as theirs (an empty
+onboarding state instead).
 
 ## Auth
 
