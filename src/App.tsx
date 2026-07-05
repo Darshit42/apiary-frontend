@@ -9,11 +9,13 @@ import { Decisions } from "./pages/Decisions";
 import { Attempts } from "./pages/Attempts";
 import { Activity } from "./pages/Activity";
 import { AuthPage } from "./pages/AuthPage";
+import { Workspace } from "./pages/Workspace";
 import { useHealth } from "./lib/queries";
 import { useMe } from "./lib/auth";
+import { useWorkspaces } from "./lib/workspace";
 
-const TABS = ["Fleet", "Activity", "Queue", "Decisions", "Attempts"] as const;
-type Tab = (typeof TABS)[number];
+const ENGINE_TABS = ["Fleet", "Activity", "Queue", "Decisions", "Attempts"] as const;
+type Tab = "Workspace" | (typeof ENGINE_TABS)[number];
 
 function HeaderBar() {
   const health = useHealth();
@@ -31,29 +33,45 @@ function HeaderBar() {
 }
 
 function Dashboard() {
-  const [tab, setTab] = useState<Tab>("Queue");
+  const [tab, setTab] = useState<Tab>("Workspace");
+  const ws = useWorkspaces();
+  // Engine activity is meaningful only once a repo is connected AND a fleet is
+  // assigned. Until then we show onboarding (the Workspace tab) rather than the
+  // shared engine's data — an org never sees data that isn't set up as theirs.
+  const ready = (ws.data ?? []).some((w) => w.connection.connected && w.assigned_fleet);
+  const engineOn = tab !== "Workspace";
+
   return (
     <div className="app">
       <HeaderBar />
-      <RunHealthStrip />
-      <MetricsStrip />
-      <CostTrend />
+      {ready && engineOn && (
+        <>
+          <RunHealthStrip />
+          <MetricsStrip />
+          <CostTrend />
+        </>
+      )}
       <nav className="tabs">
-        {TABS.map((t) => (
-          <button key={t} className={t === tab ? "tab tab-active" : "tab"} onClick={() => setTab(t)}>
+        <button className={tab === "Workspace" ? "tab tab-active" : "tab"}
+          onClick={() => setTab("Workspace")}>Workspace</button>
+        {ENGINE_TABS.map((t) => (
+          <button key={t} className={t === tab ? "tab tab-active" : "tab"}
+            disabled={!ready} title={ready ? "" : "Connect a repo and assign a fleet first"}
+            onClick={() => setTab(t)}>
             {t}
           </button>
         ))}
       </nav>
       <main className="content">
-        {tab === "Fleet" && <Fleet />}
-        {tab === "Activity" && <Activity />}
-        {tab === "Queue" && <Queue />}
-        {tab === "Decisions" && <Decisions />}
-        {tab === "Attempts" && <Attempts />}
+        {tab === "Workspace" && <Workspace />}
+        {ready && tab === "Fleet" && <Fleet />}
+        {ready && tab === "Activity" && <Activity />}
+        {ready && tab === "Queue" && <Queue />}
+        {ready && tab === "Decisions" && <Decisions />}
+        {ready && tab === "Attempts" && <Attempts />}
       </main>
       <footer className="foot muted small">
-        Read-only. Approvals / write-back are a later stage. Frontend → backend only.
+        Read-only dashboard. Approvals / write-back are a later stage. Frontend → backend only.
       </footer>
     </div>
   );
