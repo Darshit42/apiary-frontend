@@ -1,65 +1,19 @@
 import { useState } from "react";
-import { useMe } from "../lib/auth";
 import {
-  useWorkspaces,
   useFleets,
   useWorkspaceActions,
   type WorkspaceOut,
   type FleetOut,
 } from "../lib/workspace";
 
-// Org-scoped workspace view: connected repo + assigned fleet, with connect/assign
-// controls for owner/admin and a read-only view for members. Empty/onboarding
-// state when the org hasn't connected a repo yet.
-export function Workspace() {
-  const me = useMe();
-  const ws = useWorkspaces();
-  const current = me.data?.memberships.find((m) => m.org_id === me.data?.current_org_id);
-  const role = current?.role ?? "member";
-  const canManage = role === "owner" || role === "admin";
-
-  if (ws.isLoading) return <div className="pad muted">Loading workspace…</div>;
-  if (ws.error) return <div className="pad error">Could not load workspace.</div>;
-  const workspaces = ws.data ?? [];
-  if (workspaces.length === 0) return <div className="pad muted">No workspace yet.</div>;
-
+// Connect-repo + assign-fleet setup for ONE workspace. Owner/admin get the
+// controls; members see read-only status. Used by the Workspace nav page and as
+// the Overview onboarding state. The raw token is never shown — only last-4.
+export function WorkspaceSetup({ ws, canManage }: { ws: WorkspaceOut; canManage: boolean }) {
   return (
-    <div className="pad">
-      {workspaces.map((w) => (
-        <WorkspaceCard key={w.id} ws={w} canManage={canManage} />
-      ))}
-    </div>
-  );
-}
-
-function WorkspaceCard({ ws, canManage }: { ws: WorkspaceOut; canManage: boolean }) {
-  const connected = ws.connection.connected;
-  const hasFleet = !!ws.assigned_fleet;
-  const onboarding = !connected || !hasFleet;
-
-  return (
-    <div className="wscard">
-      <div className="wshead">
-        <div>
-          <div className="wsname">{ws.name}</div>
-          <div className="muted small">workspace · {ws.slug}</div>
-        </div>
-        {onboarding && <span className="pill pill-warn">setup incomplete</span>}
-        {!onboarding && <span className="pill pill-fleet">ready</span>}
-      </div>
-
-      {onboarding && (
-        <div className="muted small" style={{ margin: "6px 0 14px" }}>
-          {!canManage
-            ? "This workspace isn't fully set up yet. Ask an owner or admin to connect a repo and assign a fleet."
-            : "Connect a GitHub repo and assign a preset fleet to start."}
-        </div>
-      )}
-
-      <div className="wsgrid">
-        <RepoPanel ws={ws} canManage={canManage} />
-        <FleetPanel ws={ws} canManage={canManage} />
-      </div>
+    <div className="panelgrid">
+      <RepoPanel ws={ws} canManage={canManage} />
+      <FleetPanel ws={ws} canManage={canManage} />
     </div>
   );
 }
@@ -87,27 +41,22 @@ function RepoPanel({ ws, canManage }: { ws: WorkspaceOut; canManage: boolean }) 
   }
 
   return (
-    <div className="panel">
-      <div className="paneltitle">Repository</div>
+    <div className="card">
+      <div className="card-title">Repository</div>
       {c.connected ? (
         <div>
-          <div className="mono">{ws.repo_slug}</div>
+          <div className="mono" style={{ fontSize: 15 }}>{ws.repo_slug}</div>
           <div className="muted small" style={{ marginTop: 4 }}>
             connected · token ••••{c.last4}
             {c.github_login ? ` · @${c.github_login}` : ""} · {c.provider_type}
           </div>
-          {canManage && (
-            <div className="muted small" style={{ marginTop: 8 }}>
-              Re-connect below to rotate the token.
-            </div>
-          )}
         </div>
       ) : (
         <div className="muted small">No repo connected.</div>
       )}
 
       {canManage && (
-        <form onSubmit={connect} style={{ marginTop: 12 }}>
+        <form onSubmit={connect} style={{ marginTop: 14 }}>
           <label className="authlabel">Repo (owner/name)</label>
           <input className="authinput mono" placeholder="acme/widget" required
             value={repoSlug} onChange={(e) => setRepoSlug(e.target.value)} />
@@ -118,7 +67,7 @@ function RepoPanel({ ws, canManage }: { ws: WorkspaceOut; canManage: boolean }) 
             value={pat} onChange={(e) => setPat(e.target.value)} />
           {err && <div className="autherr">{err}</div>}
           <button className="authbtn" disabled={busy} type="submit">
-            {busy ? "Validating…" : c.connected ? "Re-connect" : "Connect repo"}
+            {busy ? "Validating…" : c.connected ? "Re-connect (rotate token)" : "Connect repo"}
           </button>
           <div className="muted small" style={{ marginTop: 6 }}>
             The token is validated against GitHub, then encrypted at rest — we only ever
@@ -150,13 +99,13 @@ function FleetPanel({ ws, canManage }: { ws: WorkspaceOut; canManage: boolean })
   }
 
   return (
-    <div className="panel">
-      <div className="paneltitle">Preset fleet</div>
+    <div className="card">
+      <div className="card-title">Preset fleet</div>
       {ws.assigned_fleet ? (
         <div>
-          <div className="wsname" style={{ fontSize: 15 }}>{ws.assigned_fleet.name}</div>
+          <div className="wsname">{ws.assigned_fleet.name}</div>
           <div className="muted small">{ws.assigned_fleet.description}</div>
-          <span className="pill pill-muted" style={{ marginTop: 6, display: "inline-block" }}>
+          <span className="pill pill-accent" style={{ marginTop: 8, display: "inline-block" }}>
             {ws.assigned_fleet.tier}
           </span>
         </div>
@@ -165,7 +114,7 @@ function FleetPanel({ ws, canManage }: { ws: WorkspaceOut; canManage: boolean })
       )}
 
       {canManage && (
-        <div style={{ marginTop: 12 }}>
+        <div style={{ marginTop: 14 }}>
           <label className="authlabel">Assign a fleet</label>
           <select className="authinput" value={choice} disabled={busy}
             onChange={(e) => { setChoice(e.target.value); if (e.target.value) assign(e.target.value); }}>

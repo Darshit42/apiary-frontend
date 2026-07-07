@@ -43,6 +43,21 @@ export function Pill({ kind, value }: { kind: "route" | "state"; value?: string 
   return <span className={cls}>{value}</span>;
 }
 
+export function Sparkline({ points, w = 240, h = 44 }: { points: number[]; w?: number; h?: number }) {
+  if (points.length < 2) return <span className="muted small">accumulating…</span>;
+  const max = Math.max(...points), min = Math.min(...points, 0);
+  const rng = max - min || 1;
+  const pts = points.map((v, i) =>
+    `${((i / (points.length - 1)) * w).toFixed(1)},${(h - ((v - min) / rng) * h).toFixed(1)}`);
+  const area = `0,${h} ${pts.join(" ")} ${w},${h}`;
+  return (
+    <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-label="cumulative cost">
+      <polygon points={area} fill="var(--accent-soft)" />
+      <polyline fill="none" stroke="var(--accent)" strokeWidth="2" points={pts.join(" ")} />
+    </svg>
+  );
+}
+
 export function AsyncBlock<T>({
   query,
   children,
