@@ -3,6 +3,7 @@ import {
   useHealth, useRunHealth, useFleetHealth, useMetrics, useQueue, useAttempts,
 } from "../lib/queries";
 import { fmtPct, fmtUsd, fmtAge, Sparkline } from "../components/ui";
+import { Logo } from "../components/Logo";
 import { WorkspaceSetup } from "./Workspace";
 
 // The per-workspace overview: identity FIRST (which repo's fleet is this?), then a
@@ -189,7 +190,7 @@ function OnboardingBanner({ ws, canManage }: { ws: WorkspaceOut; canManage: bool
   return (
     <div>
       <div className="empty" style={{ marginBottom: 22 }}>
-        <div className="big">🐝</div>
+        <div className="big" style={{ display: "flex", justifyContent: "center" }}><Logo size={52} network /></div>
         <h2>{!connected ? "Connect a repository to begin" : "Assign a fleet to begin"}</h2>
         <p>
           {canManage

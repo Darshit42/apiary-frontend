@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAuthActions } from "../lib/auth";
+import { Logo } from "../components/Logo";
 
 // Shown to unauthenticated visitors (see AuthGate). Login + public signup in one
 // card. On success, useMe is invalidated and the dashboard renders.
@@ -39,8 +40,11 @@ export function AuthPage() {
   return (
     <div className="authwrap">
       <form className="authcard" onSubmit={submit}>
-        <div className="brand" style={{ marginBottom: 4 }}>🐝 Apiary</div>
-        <div className="muted small" style={{ marginBottom: 16 }}>
+        <div className="auth-logo">
+          <Logo size={48} network />
+          <div className="brand">apiary</div>
+        </div>
+        <div className="muted small" style={{ marginBottom: 16, textAlign: "center" }}>
           {mode === "login" ? "Sign in to your dashboard" : "Create your account"}
         </div>
 

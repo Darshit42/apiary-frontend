@@ -3,6 +3,7 @@ import type { Me } from "../api/client";
 import type { WorkspaceOut } from "../lib/workspace";
 import { useAuthActions } from "../lib/auth";
 import { InviteDialog } from "./InviteDialog";
+import { Logo } from "./Logo";
 
 export type View =
   | "overview" | "workspace" | "queue"
@@ -52,7 +53,10 @@ export function Sidebar({
 
   return (
     <aside className="sidebar">
-      <div className="side-brand"><span className="logo">🐝</span> Apiary</div>
+      <div className="side-brand">
+        <span className="logo-mark"><Logo size={24} /></span>
+        <span className="word">apiary</span>
+      </div>
 
       {/* Workspace / org switcher — the anchor for everything below */}
       <div className="switcher">

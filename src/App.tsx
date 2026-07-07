@@ -85,7 +85,6 @@ function Main({ view, ws, canManage }: { view: View; ws: WorkspaceOut; canManage
 function NoWorkspace() {
   return (
     <div className="empty" style={{ marginTop: 40 }}>
-      <div className="big">🐝</div>
       <h2>No workspace in this organization</h2>
       <p>This org has no workspace yet. A workspace is created automatically on signup — if you're seeing this, contact support.</p>
     </div>
