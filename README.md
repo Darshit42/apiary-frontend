@@ -4,9 +4,24 @@ Read-only Apiary dashboard. **React + Vite + TypeScript.** Talks **only** to the
 backend, via a **typed client generated from the backend's OpenAPI spec** — never to
 the engine, never to a database, no hand-written API types.
 
-A **Workspace** view (connect a repo, assign a preset fleet) plus engine pages for
-**Fleet · Queue · Decisions · Attempts** + a top metrics strip, behind **session
-auth**. Approvals/write-back are a later stage.
+A **sidebar dashboard** organized around one question — *which workspace/repo/fleet
+am I looking at?* A prominent workspace/org switcher anchors everything, grouped nav
+(Fleet · Activity · Analytics), and an identity-first per-workspace Overview.
+Approvals/write-back are a later stage.
+
+## Layout (IA)
+
+- **Sidebar** (`components/Sidebar.tsx`): top workspace/org switcher (name + connected
+  repo, dropdown to switch workspace or org); nav groups — Fleet (Overview, Workspace,
+  Queue), Activity (Timeline, Pull Requests, Decisions, Attempts), Analytics (Metrics);
+  user + role pill + Invite + Sign out pinned to the bottom.
+- **Overview** (`pages/Overview.tsx`): the workspace name + connected repo + a live
+  status pill (running / idle / stalled from `timers_firing` + working agents), a
+  status banner, per-workspace stat cards, a Fleet Configuration panel, and a Run Info
+  panel with the cost sparkline. Onboarding empty-state when no repo/fleet.
+- Engine pages carry an identity **PageHeader** so the repo is always visible; Timeline
+  is filterable/sortable; Analytics keeps the honest metric definitions verbatim.
+  Everything re-scopes when you switch workspace/org.
 
 ## Workspace (Stage 4a)
 
