@@ -1,89 +1,104 @@
-import { useState } from "react";
-import { MetricsStrip } from "./components/MetricsStrip";
-import { RunHealthStrip } from "./components/RunHealthStrip";
-import { CostTrend } from "./components/CostTrend";
-import { AccountBar } from "./components/AccountBar";
-import { Fleet } from "./pages/Fleet";
+import { useEffect, useState } from "react";
+import { Sidebar, type View } from "./components/Sidebar";
+import { PageHeader } from "./components/PageHeader";
+import { Overview } from "./pages/Overview";
+import { WorkspaceSetup } from "./pages/Workspace";
+import { Timeline } from "./pages/Timeline";
+import { PullRequests } from "./pages/PullRequests";
+import { Analytics } from "./pages/Analytics";
 import { Queue } from "./pages/Queue";
 import { Decisions } from "./pages/Decisions";
 import { Attempts } from "./pages/Attempts";
-import { Activity } from "./pages/Activity";
+import { Fleet } from "./pages/Fleet";
 import { AuthPage } from "./pages/AuthPage";
-import { Workspace } from "./pages/Workspace";
 import { useHealth } from "./lib/queries";
 import { useMe } from "./lib/auth";
-import { useWorkspaces } from "./lib/workspace";
+import { useWorkspaces, type WorkspaceOut } from "./lib/workspace";
+import type { Me } from "./api/client";
 
-const ENGINE_TABS = ["Fleet", "Activity", "Queue", "Decisions", "Attempts"] as const;
-type Tab = "Workspace" | (typeof ENGINE_TABS)[number];
-
-function HeaderBar() {
-  const health = useHealth();
-  const engineOk = health.data?.engine_reachable;
-  return (
-    <header className="topbar">
-      <div className="brand">🐝 Apiary <span className="muted small">dashboard</span></div>
-      <div className="who">
-        <span className={engineOk ? "dot dot-ok" : "dot dot-bad"} />
-        <span className="muted small">engine {engineOk ? "online" : "offline"}</span>
-        <AccountBar />
-      </div>
-    </header>
-  );
-}
-
-function Dashboard() {
-  const [tab, setTab] = useState<Tab>("Workspace");
+function Shell({ me }: { me: Me }) {
   const ws = useWorkspaces();
-  // Engine activity is meaningful only once a repo is connected AND a fleet is
-  // assigned. Until then we show onboarding (the Workspace tab) rather than the
-  // shared engine's data — an org never sees data that isn't set up as theirs.
-  const ready = (ws.data ?? []).some((w) => w.connection.connected && w.assigned_fleet);
-  const engineOn = tab !== "Workspace";
+  const health = useHealth();
+  const [view, setView] = useState<View>("overview");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const workspaces = ws.data ?? [];
+  const selected = workspaces.find((w) => w.id === selectedId) ?? workspaces[0];
+
+  // Keep selection valid as workspaces load / the org switches.
+  useEffect(() => {
+    if (selected && selected.id !== selectedId) setSelectedId(selected.id);
+  }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const current = me.memberships.find((m) => m.org_id === me.current_org_id) ?? me.memberships[0];
+  const role = current?.role ?? "member";
+  const canManage = role === "owner" || role === "admin";
+  const ready = !!(selected?.connection.connected && selected?.assigned_fleet);
+
+  // If the active view needs a ready workspace but we aren't ready, fall back.
+  const engineViews: View[] = ["queue", "timeline", "pulls", "decisions", "attempts", "metrics"];
+  const effectiveView = engineViews.includes(view) && !ready ? "overview" : view;
 
   return (
-    <div className="app">
-      <HeaderBar />
-      {ready && engineOn && (
-        <>
-          <RunHealthStrip />
-          <MetricsStrip />
-          <CostTrend />
-        </>
-      )}
-      <nav className="tabs">
-        <button className={tab === "Workspace" ? "tab tab-active" : "tab"}
-          onClick={() => setTab("Workspace")}>Workspace</button>
-        {ENGINE_TABS.map((t) => (
-          <button key={t} className={t === tab ? "tab tab-active" : "tab"}
-            disabled={!ready} title={ready ? "" : "Connect a repo and assign a fleet first"}
-            onClick={() => setTab(t)}>
-            {t}
-          </button>
-        ))}
-      </nav>
-      <main className="content">
-        {tab === "Workspace" && <Workspace />}
-        {ready && tab === "Fleet" && <Fleet />}
-        {ready && tab === "Activity" && <Activity />}
-        {ready && tab === "Queue" && <Queue />}
-        {ready && tab === "Decisions" && <Decisions />}
-        {ready && tab === "Attempts" && <Attempts />}
+    <div className="layout">
+      <Sidebar
+        me={me} workspaces={workspaces} selected={selected}
+        onSelectWorkspace={setSelectedId}
+        view={view} setView={setView} ready={ready}
+        engineOnline={!!health.data?.engine_reachable}
+      />
+      <main className="main">
+        {selected
+          ? <Main view={effectiveView} ws={selected} canManage={canManage} />
+          : <NoWorkspace />}
       </main>
-      <footer className="foot muted small">
-        Read-only dashboard. Approvals / write-back are a later stage. Frontend → backend only.
-      </footer>
     </div>
   );
 }
 
-// AuthGate: unauthenticated visitors get the login/signup page; the dashboard is
-// only mounted for a live session. useMe is the gate (a 401 -> null -> AuthPage).
+function Main({ view, ws, canManage }: { view: View; ws: WorkspaceOut; canManage: boolean }) {
+  switch (view) {
+    case "overview":
+      return <Overview ws={ws} canManage={canManage} />;
+    case "workspace":
+      return (
+        <>
+          <PageHeader crumb="Fleet / Workspace" title="Workspace configuration" ws={ws} />
+          <WorkspaceSetup ws={ws} canManage={canManage} />
+        </>
+      );
+    case "queue":
+      return (<><PageHeader crumb="Fleet / Queue" title="Issue queue" ws={ws} /><div className="tablewrap"><Queue /></div></>);
+    case "timeline":
+      return (<><PageHeader crumb="Activity / Timeline" title="Activity timeline" ws={ws} /><Timeline /></>);
+    case "pulls":
+      return (<><PageHeader crumb="Activity / Pull Requests" title="Pull requests" ws={ws} /><PullRequests /></>);
+    case "decisions":
+      return (<><PageHeader crumb="Activity / Decisions" title="Decision log" ws={ws} /><div className="tablewrap"><Decisions /></div></>);
+    case "attempts":
+      return (<><PageHeader crumb="Activity / Attempts" title="Fix attempts" ws={ws} /><div className="tablewrap"><Attempts /></div></>);
+    case "metrics":
+      return (<><PageHeader crumb="Analytics / Metrics" title="Metrics" ws={ws} /><Analytics /><div className="section-title">Fleet agents</div><div className="tablewrap"><Fleet /></div></>);
+  }
+}
+
+function NoWorkspace() {
+  return (
+    <div className="empty" style={{ marginTop: 40 }}>
+      <div className="big">🐝</div>
+      <h2>No workspace in this organization</h2>
+      <p>This org has no workspace yet. A workspace is created automatically on signup — if you're seeing this, contact support.</p>
+    </div>
+  );
+}
+
+// AuthGate: unauthenticated visitors get login/signup; the dashboard mounts only
+// for a live session. useMe is the gate (a 401 -> null -> AuthPage).
 export default function App() {
   const me = useMe();
   if (me.isLoading) {
-    return <div className="app"><div className="pad muted">Loading…</div></div>;
+    return <div className="pad muted">Loading…</div>;
   }
   if (!me.data) return <AuthPage />;
-  return <Dashboard />;
+  return <Shell me={me.data} />;
 }
