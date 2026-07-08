@@ -6,7 +6,7 @@ import { InviteDialog } from "./InviteDialog";
 import { Logo } from "./Logo";
 
 export type View =
-  | "overview" | "workspace" | "queue"
+  | "overview" | "workspace" | "jobs" | "queue"
   | "timeline" | "pulls" | "decisions" | "attempts"
   | "metrics";
 
@@ -15,6 +15,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
   { group: "Fleet", items: [
     { id: "overview", label: "Overview", ico: "◎" },
     { id: "workspace", label: "Workspace", ico: "⚙" },
+    { id: "jobs", label: "Fix Jobs", ico: "▸", needsReady: true },
     { id: "queue", label: "Queue", ico: "≡", needsReady: true },
   ] },
   { group: "Activity", items: [

@@ -4,6 +4,7 @@ import { PageHeader } from "./components/PageHeader";
 import { Overview } from "./pages/Overview";
 import { WorkspaceSetup } from "./pages/Workspace";
 import { Timeline } from "./pages/Timeline";
+import { Jobs } from "./pages/Jobs";
 import { PullRequests } from "./pages/PullRequests";
 import { Analytics } from "./pages/Analytics";
 import { Queue } from "./pages/Queue";
@@ -36,7 +37,7 @@ function Shell({ me }: { me: Me }) {
   const ready = !!(selected?.connection.connected && selected?.assigned_fleet);
 
   // If the active view needs a ready workspace but we aren't ready, fall back.
-  const engineViews: View[] = ["queue", "timeline", "pulls", "decisions", "attempts", "metrics"];
+  const engineViews: View[] = ["jobs", "queue", "timeline", "pulls", "decisions", "attempts", "metrics"];
   const effectiveView = engineViews.includes(view) && !ready ? "overview" : view;
 
   return (
@@ -67,6 +68,8 @@ function Main({ view, ws, canManage }: { view: View; ws: WorkspaceOut; canManage
           <WorkspaceSetup ws={ws} canManage={canManage} />
         </>
       );
+    case "jobs":
+      return (<><PageHeader crumb="Fleet / Fix Jobs" title="Fix jobs" ws={ws} /><Jobs /></>);
     case "queue":
       return (<><PageHeader crumb="Fleet / Queue" title="Issue queue" ws={ws} /><div className="tablewrap"><Queue /></div></>);
     case "timeline":

@@ -1,0 +1,79 @@
+import { useJobs } from "../lib/workspace";
+
+// Real hosted-executor fix runs for the org (org-scoped server-side). Shows the
+// full pipeline outcome per issue: fixed -> PR, vetoed (protected path / policy),
+// or tests failed. Diffs are never shown — only metadata (the hosted stance).
+export function Jobs() {
+  const q = useJobs();
+  if (q.isLoading) return <div className="pad muted">Loading jobs…</div>;
+  if (q.error) return <div className="pad error">Could not load jobs.</div>;
+  const jobs = q.data ?? [];
+
+  const prs = jobs.filter((j) => j.pr_url).length;
+  const vetoed = jobs.filter((j) => j.status === "vetoed").length;
+
+  return (
+    <div>
+      <div className="statgrid cols-4" style={{ marginBottom: 20 }}>
+        <Stat label="Fix runs" value={String(jobs.length)} />
+        <Stat label="PRs opened" value={String(prs)} cls="stat-good" />
+        <Stat label="Vetoed" value={String(vetoed)} cls="stat-warn" />
+        <Stat label="Tokens" value={String(jobs.reduce((s, j) => s + j.tokens, 0))} />
+      </div>
+
+      <div className="tablewrap">
+        <div className="tabletools">
+          <span className="muted small">{jobs.length} run{jobs.length === 1 ? "" : "s"} · hosted executor · isolated & ephemeral</span>
+        </div>
+        <table className="grid">
+          <thead>
+            <tr>
+              <th>Issue</th><th>Status</th><th>Outcome</th><th>Files</th>
+              <th>Diff</th><th>Tokens</th><th>Cost</th><th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {jobs.map((j) => (
+              <tr key={j.id}>
+                <td>{j.issue_number != null ? <>#{j.issue_number} <span className="muted">{j.issue_title}</span></> : "—"}</td>
+                <td><StatusPill status={j.status} /></td>
+                <td className="muted">{j.outcome ?? "—"}</td>
+                <td className="mono small">{j.files_changed.length ? j.files_changed.join(", ") : "—"}</td>
+                <td className="mono small">{j.lines_added || j.lines_removed
+                  ? <><span className="stat-good">+{j.lines_added}</span> <span className="stat-bad">−{j.lines_removed}</span></> : "—"}</td>
+                <td>{j.tokens || "—"}</td>
+                <td>{j.cost ? `$${j.cost.toFixed(4)}` : "—"}</td>
+                <td className="small">
+                  {j.pr_url ? <span className="mono">{j.pr_url.startsWith("http")
+                    ? <a href={j.pr_url} target="_blank" rel="noreferrer">PR</a> : j.pr_url}</span>
+                    : j.veto_reason ? <span className="pill pill-warn" title={j.veto_reason}>vetoed</span>
+                    : j.error ? <span className="error" title={j.error}>error</span> : "—"}
+                </td>
+              </tr>
+            ))}
+            {jobs.length === 0 && <tr className="emptyrow"><td colSpan={8}>
+              No fix runs yet. Runs appear here once the fleet processes issues on this org's repo.
+            </td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function StatusPill({ status }: { status: string }) {
+  const cls = status === "pr_opened" ? "pill-fleet"
+    : status === "vetoed" ? "pill-warn"
+    : status === "failed" ? "pill-escalate"
+    : status === "running" ? "pill-accent" : "pill-muted";
+  return <span className={`pill ${cls}`}>{status}</span>;
+}
+
+function Stat({ label, value, cls }: { label: string; value: string; cls?: string }) {
+  return (
+    <div className="stat">
+      <div className={`stat-value ${cls ?? ""}`}>{value}</div>
+      <div className="stat-label">{label}</div>
+    </div>
+  );
+}

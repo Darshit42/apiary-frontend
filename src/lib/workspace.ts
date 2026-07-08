@@ -6,6 +6,19 @@ import type { components } from "../api/schema";
 
 export type WorkspaceOut = components["schemas"]["WorkspaceOut"];
 export type FleetOut = components["schemas"]["FleetOut"];
+export type JobOut = components["schemas"]["JobOut"];
+
+export function useJobs() {
+  return useQuery({
+    queryKey: ["jobs"],
+    queryFn: async () => {
+      const { data, error } = await api.GET("/api/v1/jobs");
+      if (error) throw new Error("could not load jobs");
+      return data;
+    },
+    refetchInterval: 10_000,
+  });
+}
 
 export const WORKSPACES_KEY = ["workspaces"];
 
