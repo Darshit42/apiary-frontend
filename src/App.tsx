@@ -17,7 +17,6 @@ import { useMe } from "./lib/auth";
 import { useWorkspaces, type WorkspaceOut } from "./lib/workspace";
 import type { Me } from "./api/client";
 
-//  testing
 function Shell({ me }: { me: Me }) {
   const ws = useWorkspaces();
   const health = useHealth();
