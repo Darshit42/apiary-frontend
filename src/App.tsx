@@ -81,7 +81,7 @@ function Main({ view, ws, canManage }: { view: View; ws: WorkspaceOut; canManage
     case "attempts":
       return (<><PageHeader crumb="Activity / Attempts" title="Fix attempts" ws={ws} /><div className="tablewrap"><Attempts /></div></>);
     case "metrics":
-      return (<><PageHeader crumb="Analytics / Metrics" title="Metrics" ws={ws} /><Analytics /><div className="section-title">Fleet agents</div><div className="tablewrap"><Fleet /></div></>);
+      return (<><PageHeader crumb="Analytics / Metrics" title="Metrics" ws={ws} live={false} /><Analytics /><div className="section-title">Fleet agents</div><div className="tablewrap"><Fleet /></div></>);
   }
 }
 

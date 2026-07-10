@@ -267,3 +267,12 @@ table.grid { width: 100%; border-collapse: collapse; }
   transition: filter .12s; }
 .btn-fleet:hover:not(:disabled) { filter: brightness(1.06); }
 .btn-fleet:disabled { opacity: .6; cursor: default; }
+
+/* live indicator + refresh spin */
+.live-tag { display: inline-flex; align-items: center; gap: 5px; }
+.live-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--good);
+  box-shadow: 0 0 0 3px rgba(63,185,80,.18); animation: livepulse 2s infinite; }
+.live-dot.off { background: var(--muted); box-shadow: none; animation: none; }
+@keyframes livepulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+.spin { animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

@@ -5,6 +5,7 @@ import {
 import { fmtPct, fmtUsd, fmtAge, Sparkline } from "../components/ui";
 import { Logo } from "../components/Logo";
 import { StartFleet } from "../components/StartFleet";
+import { RefreshButton } from "../components/RefreshButton";
 import { WorkspaceSetup } from "./Workspace";
 
 // The per-workspace overview: identity FIRST (which repo's fleet is this?), then a
@@ -51,6 +52,8 @@ export function Overview({ ws, canManage }: { ws: WorkspaceOut; canManage: boole
           </div>
         </div>
         <div className="row" style={{ gap: 10 }}>
+          <span className="muted small live-tag"><span className="live-dot" />live</span>
+          <RefreshButton />
           <span className={`statuspill ${status.cls}`}><span className="dot" />{status.label}</span>
           {ready && canManage && <StartFleet ws={ws} />}
         </div>

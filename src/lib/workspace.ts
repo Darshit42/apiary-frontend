@@ -16,7 +16,7 @@ export function useJobs() {
       if (error) throw new Error("could not load jobs");
       return data;
     },
-    refetchInterval: 10_000,
+    refetchInterval: 5_000,   // real-time: jobs progress pending -> running -> pr_opened
   });
 }
 

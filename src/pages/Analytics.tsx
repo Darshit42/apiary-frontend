@@ -5,14 +5,17 @@ import { fmtPct, fmtUsd, Sparkline } from "../components/ui";
 // Overview page (no oversized full-width rows). Labels are kept verbatim — this is
 // a density/consistency change, not a data change.
 export function Analytics() {
-  const m = useMetrics();
+  const m = useMetrics(false);   // heavy aggregate — manual refresh, not auto-poll
   const r = useRunHealth();
   const md = m.data;
   const rd = r.data;
 
   return (
     <div>
-      <div className="section-title">Outcome &amp; cost</div>
+      <div className="section-title">
+        Outcome &amp; cost
+        <span className="st-aux muted small">updates on Refresh (heavy aggregate)</span>
+      </div>
       <div className="statgrid cols-4">
         <Stat value={fmtPct(md?.zero_touch_rate)} label="Zero-touch rate"
           sub={md ? `of fleet-handled (${md.resolved_zero_touch}/${md.fleet_routed})` : undefined} cls="stat-good" />
