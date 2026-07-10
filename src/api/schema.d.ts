@@ -311,6 +311,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/reset-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Jobs
+         * @description Manual recovery: mark every running/pending job for this workspace as
+         *     failed (unstick orphaned jobs) and clear the in-flight lock, so the user can
+         *     Start Fleet again to retry.
+         */
+        post: operations["reset_jobs_api_v1_workspaces__workspace_id__reset_jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/fleet-status": {
         parameters: {
             query?: never;
@@ -933,6 +955,11 @@ export interface components {
             token: string;
             /** New Password */
             new_password: string;
+        };
+        /** ResetJobsOut */
+        ResetJobsOut: {
+            /** Reset */
+            reset: number;
         };
         /** ResetRequestIn */
         ResetRequestIn: {
@@ -1682,6 +1709,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunFleetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_jobs_api_v1_workspaces__workspace_id__reset_jobs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: {
+                apiary_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResetJobsOut"];
                 };
             };
             /** @description Validation Error */

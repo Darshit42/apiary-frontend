@@ -1,17 +1,29 @@
 import { useEffect, useState } from "react";
-import { useJobs } from "../lib/workspace";
+import { useJobs, useWorkspaceActions, type WorkspaceOut } from "../lib/workspace";
 
 // Real hosted-executor fix runs for the org (org-scoped server-side). Shows the
 // full pipeline outcome per issue: fixed -> PR, vetoed (protected path / policy),
 // or tests failed. Diffs are never shown — only metadata (the hosted stance).
-export function Jobs() {
+export function Jobs({ ws, canManage }: { ws: WorkspaceOut; canManage: boolean }) {
   const q = useJobs();
+  const actions = useWorkspaceActions();
+  const [resetting, setResetting] = useState(false);
   if (q.isLoading) return <div className="pad muted">Loading jobs…</div>;
   if (q.error) return <div className="pad error">Could not load jobs.</div>;
   const jobs = q.data ?? [];
 
   const prs = jobs.filter((j) => j.pr_url).length;
   const vetoed = jobs.filter((j) => j.status === "vetoed").length;
+  const stuck = jobs.filter((j) => j.status === "running" || j.status === "pending").length;
+
+  async function reset() {
+    setResetting(true);
+    try {
+      await actions.resetJobs(ws.id);
+    } finally {
+      setResetting(false);
+    }
+  }
 
   return (
     <div>
@@ -25,6 +37,13 @@ export function Jobs() {
       <div className="tablewrap">
         <div className="tabletools">
           <span className="muted small">{jobs.length} run{jobs.length === 1 ? "" : "s"} · hosted executor · isolated & ephemeral</span>
+          <div className="spacer" />
+          {canManage && stuck > 0 && (
+            <button className="iconbtn" onClick={reset} disabled={resetting}
+              title="Mark stuck running/pending jobs as failed so you can Start Fleet to retry">
+              {resetting ? "Resetting…" : `Reset ${stuck} stuck job${stuck === 1 ? "" : "s"}`}
+            </button>
+          )}
         </div>
         <table className="grid">
           <thead>

@@ -73,6 +73,15 @@ export function useWorkspaceActions() {
       await qc.invalidateQueries({ queryKey: ["fleet-status", workspaceId] });
       return data;
     },
+    async resetJobs(workspaceId: string) {
+      const { data, error } = await api.POST("/api/v1/workspaces/{workspace_id}/reset-jobs", {
+        params: { path: { workspace_id: workspaceId } },
+      });
+      if (error) throw new Error(errMsg(error, "Could not reset jobs"));
+      await qc.invalidateQueries({ queryKey: ["jobs"] });
+      await qc.invalidateQueries({ queryKey: ["fleet-status", workspaceId] });
+      return data;
+    },
     async connectRepo(workspaceId: string, repo_slug: string, pat: string) {
       const { data, error } = await api.POST("/api/v1/workspaces/{workspace_id}/connect-repo", {
         params: { path: { workspace_id: workspaceId } },

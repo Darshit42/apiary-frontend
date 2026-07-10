@@ -69,7 +69,7 @@ function Main({ view, ws, canManage }: { view: View; ws: WorkspaceOut; canManage
         </>
       );
     case "jobs":
-      return (<><PageHeader crumb="Fleet / Fix Jobs" title="Fix jobs" ws={ws} /><Jobs /></>);
+      return (<><PageHeader crumb="Fleet / Fix Jobs" title="Fix jobs" ws={ws} /><Jobs ws={ws} canManage={canManage} /></>);
     case "queue":
       return (<><PageHeader crumb="Fleet / Queue" title="Issue queue" ws={ws} /><div className="tablewrap"><Queue /></div></>);
     case "timeline":
