@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useJobs } from "../lib/workspace";
 
 // Real hosted-executor fix runs for the org (org-scoped server-side). Shows the
@@ -35,8 +36,18 @@ export function Jobs() {
           <tbody>
             {jobs.map((j) => (
               <tr key={j.id}>
-                <td>{j.issue_number != null ? <>#{j.issue_number} <span className="muted">{j.issue_title}</span></> : "—"}</td>
-                <td><StatusPill status={j.status} /></td>
+                <td>
+                  {j.issue_number != null ? <>#{j.issue_number} <span className="muted">{j.issue_title}</span></> : "—"}
+                  {(j.error || j.veto_reason) && (
+                    <div className={`small ${j.veto_reason ? "stat-warn" : "error"}`} style={{ marginTop: 3, maxWidth: 620 }}>
+                      {j.veto_reason ? `vetoed: ${j.veto_reason}` : j.error}
+                    </div>
+                  )}
+                </td>
+                <td>
+                  <StatusPill status={j.status} />
+                  {j.status === "running" && <RunningFor started={j.started_at} />}
+                </td>
                 <td className="muted">{j.outcome ?? "—"}</td>
                 <td className="mono small">{j.files_changed.length ? j.files_changed.join(", ") : "—"}</td>
                 <td className="mono small">{j.lines_added || j.lines_removed
@@ -58,6 +69,25 @@ export function Jobs() {
         </table>
       </div>
     </div>
+  );
+}
+
+// Live elapsed time for a running job. A hosted fix (clone + agent + tests)
+// normally finishes in a few minutes; past ~10 min it's likely stuck — flagged.
+function RunningFor({ started }: { started: string | null }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  if (!started) return null;
+  const secs = Math.max(0, Math.floor((Date.now() - new Date(started).getTime()) / 1000));
+  const stuck = secs > 600;
+  const label = secs < 60 ? `${secs}s` : `${Math.floor(secs / 60)}m ${secs % 60}s`;
+  return (
+    <span className={`small ${stuck ? "error" : "muted"}`} style={{ marginLeft: 6 }}>
+      {stuck ? `stuck? ${label}` : `· ${label}`}
+    </span>
   );
 }
 

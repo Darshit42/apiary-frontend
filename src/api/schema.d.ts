@@ -807,6 +807,8 @@ export interface components {
             error: string | null;
             /** Created At */
             created_at: string | null;
+            /** Started At */
+            started_at: string | null;
             /** Finished At */
             finished_at: string | null;
         };
