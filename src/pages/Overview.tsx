@@ -4,6 +4,7 @@ import {
 } from "../lib/queries";
 import { fmtPct, fmtUsd, fmtAge, Sparkline } from "../components/ui";
 import { Logo } from "../components/Logo";
+import { StartFleet } from "../components/StartFleet";
 import { WorkspaceSetup } from "./Workspace";
 
 // The per-workspace overview: identity FIRST (which repo's fleet is this?), then a
@@ -49,7 +50,10 @@ export function Overview({ ws, canManage }: { ws: WorkspaceOut; canManage: boole
             {hasFleet && <span className="pill pill-accent">{ws.assigned_fleet!.name} · {ws.assigned_fleet!.tier}</span>}
           </div>
         </div>
-        <span className={`statuspill ${status.cls}`}><span className="dot" />{status.label}</span>
+        <div className="row" style={{ gap: 10 }}>
+          <span className={`statuspill ${status.cls}`}><span className="dot" />{status.label}</span>
+          {ready && canManage && <StartFleet ws={ws} />}
+        </div>
       </div>
 
       {!ready ? (

@@ -44,11 +44,35 @@ export function useFleets() {
   });
 }
 
+export function useFleetStatus(workspaceId: string | undefined) {
+  return useQuery({
+    queryKey: ["fleet-status", workspaceId],
+    enabled: !!workspaceId,
+    refetchInterval: 5_000,
+    queryFn: async () => {
+      const { data, error } = await api.GET("/api/v1/workspaces/{workspace_id}/fleet-status", {
+        params: { path: { workspace_id: workspaceId! } },
+      });
+      if (error) throw new Error("could not load fleet status");
+      return data;
+    },
+  });
+}
+
 export function useWorkspaceActions() {
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: WORKSPACES_KEY });
 
   return {
+    async runFleet(workspaceId: string) {
+      const { data, error } = await api.POST("/api/v1/workspaces/{workspace_id}/run-fleet", {
+        params: { path: { workspace_id: workspaceId } },
+      });
+      if (error) throw new Error(errMsg(error, "Could not start fleet"));
+      await qc.invalidateQueries({ queryKey: ["jobs"] });
+      await qc.invalidateQueries({ queryKey: ["fleet-status", workspaceId] });
+      return data;
+    },
     async connectRepo(workspaceId: string, repo_slug: string, pat: string) {
       const { data, error } = await api.POST("/api/v1/workspaces/{workspace_id}/connect-repo", {
         params: { path: { workspace_id: workspaceId } },
