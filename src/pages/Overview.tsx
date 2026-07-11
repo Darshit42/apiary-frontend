@@ -1,42 +1,33 @@
-import type { WorkspaceOut } from "../lib/workspace";
-import {
-  useHealth, useRunHealth, useFleetHealth, useMetrics, useQueue, useAttempts,
-} from "../lib/queries";
-import { fmtPct, fmtUsd, fmtAge, Sparkline } from "../components/ui";
+import { fmtUsd, Sparkline } from "../components/ui";
 import { Logo } from "../components/Logo";
 import { StartFleet } from "../components/StartFleet";
 import { RefreshButton } from "../components/RefreshButton";
+import { useJobs, useFleetStatus, type WorkspaceOut, type JobOut } from "../lib/workspace";
 import { WorkspaceSetup } from "./Workspace";
 
-// The per-workspace overview: identity FIRST (which repo's fleet is this?), then a
-// live-status banner, then the stat cards, then Fleet Config + Run Info panels.
-// Every number is derived from the existing org-scoped endpoints — no invented data.
+// The per-workspace overview: identity FIRST (which repo's fleet is this?), a live
+// status from the ACTUAL hosted fleet (jobs), then per-org fix-run stats. This is
+// the hosted model — status comes from real jobs, not the legacy engine timers.
 export function Overview({ ws, canManage }: { ws: WorkspaceOut; canManage: boolean }) {
-  const health = useHealth();
-  const runHealth = useRunHealth();
-  const fleetHealth = useFleetHealth();
-  const metrics = useMetrics();
-  const queue = useQueue();
-  const attempts = useAttempts();
+  const jobsQ = useJobs();
+  const fleetStatus = useFleetStatus(ws.id);
 
   const connected = ws.connection.connected;
   const hasFleet = !!ws.assigned_fleet;
   const ready = connected && hasFleet;
 
-  const engineOnline = !!health.data?.engine_reachable;
-  const timersFiring = runHealth.data?.timers_firing ?? false;
-  const counts = fleetHealth.data?.counts ?? {};
-  const working = counts.working ?? 0;
-  const queueLen = queue.data?.length ?? 0;
+  const jobs = (jobsQ.data ?? []).filter((j) => j.workspace_id === ws.id);
+  const active = jobs.filter((j) => j.status === "running" || j.status === "pending").length;
+  const running = !!fleetStatus.data?.running || active > 0;
+  const prs = jobs.filter((j) => j.pr_url).length;
+  const unverified = jobs.filter((j) => j.status === "pr_opened" && j.tests_passed === false).length;
+  const vetoed = jobs.filter((j) => j.status === "vetoed").length;
+  const failed = jobs.filter((j) => j.status === "failed").length;
+  const tokens = jobs.reduce((s, j) => s + j.tokens, 0);
 
-  // Status: engine offline > stalled > running > idle.
-  const status = !engineOnline
-    ? { cls: "bad", label: "Engine offline" }
-    : !timersFiring
-      ? { cls: "bad", label: "Fleet stalled" }
-      : working > 0
-        ? { cls: "ok", label: "Fleet running" }
-        : { cls: "idle", label: "Fleet idle" };
+  const status = running
+    ? { cls: "ok", label: "Fleet running" }
+    : { cls: "idle", label: "Idle" };
 
   return (
     <div>
@@ -66,43 +57,32 @@ export function Overview({ ws, canManage }: { ws: WorkspaceOut; canManage: boole
           <div className={`banner ${status.cls}`}>
             <span className="beacon" />
             <span className="banner-text">
-              {status.cls === "bad" && !engineOnline && (
-                <>Engine export is <b>offline</b> — connect the engine to see live fleet activity.</>
-              )}
-              {status.cls === "bad" && engineOnline && (
-                <>Fleet <b>stalled</b> — periodic timers are not firing.</>
-              )}
-              {status.cls === "ok" && (
-                <>Fleet <b>running</b> — {queueLen} issue{queueLen === 1 ? "" : "s"} in queue, {working} agent{working === 1 ? "" : "s"} working.</>
-              )}
-              {status.cls === "idle" && (
-                <>Fleet <b>idle</b> — {queueLen} issue{queueLen === 1 ? "" : "s"} in queue, no agents currently working.</>
-              )}
+              {running
+                ? <>Fleet <b>running</b> — {active} fix job{active === 1 ? "" : "s"} in progress on <span className="mono">{ws.repo_slug}</span>.</>
+                : jobs.length === 0
+                  ? <>Fleet <b>idle</b> — no runs yet. {canManage ? "Click Start Fleet to scan open issues and fix the auto-fixable ones." : "An owner/admin can start a run."}</>
+                  : <>Fleet <b>idle</b> — {jobs.length} run{jobs.length === 1 ? "" : "s"} so far, {prs} PR{prs === 1 ? "" : "s"} opened. {canManage ? "Start Fleet again to process new issues." : ""}</>}
             </span>
           </div>
 
           <div className="section-title">This workspace</div>
           <div className="statgrid">
-            <Stat label="Issues in queue" value={num(queue.data?.length)} />
-            <Stat label="Fleet-routed" value={num(metrics.data?.fleet_routed)} cls="stat-accent" />
-            <Stat label="In progress" value={num(working)} sub="agents working" />
-            <Stat label="PRs opened" value={num(attempts.data?.filter((a) => a.pr_url).length)} cls="stat-good" />
-            <Stat label="Escalated" value={num(metrics.data?.escalated)} cls="stat-warn" sub="to a human" />
-            <Stat label="Quarantined" value={num(metrics.data?.quarantined)} cls="stat-bad" sub="needs human" />
+            <Stat label="Fix runs" value={String(jobs.length)} />
+            <Stat label="In progress" value={String(active)} cls={active ? "stat-accent" : ""} />
+            <Stat label="PRs opened" value={String(prs)} cls="stat-good" />
+            <Stat label="Unverified" value={String(unverified)} cls="stat-warn" sub="base already broken" />
+            <Stat label="Vetoed" value={String(vetoed)} cls="stat-warn" sub="policy / protected" />
+            <Stat label="Failed" value={String(failed)} cls="stat-bad" />
           </div>
 
           <div className="panelgrid" style={{ marginTop: 20 }}>
             <FleetConfig ws={ws} />
-            <RunInfo />
+            <RunInfo jobs={jobs} tokens={tokens} />
           </div>
         </>
       )}
     </div>
   );
-}
-
-function num(v: number | undefined | null): string {
-  return v === undefined || v === null ? "—" : String(v);
 }
 
 function Stat({ label, value, sub, cls }: { label: string; value: string; sub?: string; cls?: string }) {
@@ -136,56 +116,30 @@ function FleetConfig({ ws }: { ws: WorkspaceOut }) {
   );
 }
 
-function RunInfo() {
-  const runHealth = useRunHealth();
-  const fleetHealth = useFleetHealth();
-  const metrics = useMetrics();
-
-  const r = runHealth.data;
-  const cycles = fleetHealth.data?.cycles ?? [];
-  const series = metrics.data?.cost_series?.map((p) => p.cumulative_usd) ?? [];
+function RunInfo({ jobs, tokens }: { jobs: JobOut[]; tokens: number }) {
+  // cumulative cost over runs (chronological)
+  const chrono = [...jobs].reverse();
+  let acc = 0;
+  const series = chrono.map((j) => (acc += j.cost));
+  const cost = jobs.reduce((s, j) => s + j.cost, 0);
+  const last = jobs[0];   // newest (jobs come newest-first)
 
   return (
     <div className="card">
-      <div className="card-title">
-        ⌁ Run info
-        {r && <span className={`pill ${r.ok ? "pill-fleet" : "pill-escalate"}`} style={{ marginLeft: "auto" }}>
-          {r.ok ? "healthy" : "needs attention"}
-        </span>}
-      </div>
+      <div className="card-title">⌁ Run info</div>
       <dl className="deflist">
-        <dt>Timers</dt>
-        <dd>{r ? (r.timers_firing ? <span className="pill pill-fleet">firing</span> : <span className="pill pill-escalate">STALLED</span>) : "—"}</dd>
-        <dt>Failed deliveries</dt>
-        <dd className={r && r.fail_to_start > 0 ? "error" : ""}>{r ? r.fail_to_start : "—"}</dd>
-        <dt>Unresolved stalls</dt>
-        <dd className={r && r.unresolved_stalls > 0 ? "error" : ""}>{r ? r.unresolved_stalls : "—"}</dd>
-        <dt>GitHub rate</dt>
-        <dd className="mono">{r?.rate.remaining != null ? `${r.rate.remaining}/${r.rate.limit ?? "?"}` : "—"}</dd>
+        <dt>Total fix runs</dt>
+        <dd>{jobs.length}</dd>
+        <dt>Last run</dt>
+        <dd>{last ? <span className="pill pill-muted">{last.status}</span> : "—"}</dd>
+        <dt>Tokens used</dt>
+        <dd className="mono">{tokens.toLocaleString()}</dd>
+        <dt>Total cost</dt>
+        <dd className="mono">{fmtUsd(cost)}</dd>
       </dl>
-
-      {cycles.length > 0 && (
-        <div style={{ marginTop: 14 }}>
-          <div className="paneltitle">Last cycles</div>
-          {cycles.map((c) => (
-            <div key={c.component} className="cyclerow">
-              <span>{c.component}</span>
-              <span className={c.stale ? "error" : "muted"}>
-                {fmtAge(c.age_seconds)} ago{c.stale ? " · stale" : ""}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-
       <div style={{ marginTop: 16 }}>
-        <div className="paneltitle">Cumulative cost over run</div>
-        <div className="metric-big">{fmtUsd(metrics.data?.total_cost_usd)}</div>
-        <div className="muted small">
-          {metrics.data
-            ? <>zero-touch {fmtPct(metrics.data.zero_touch_rate)} · {metrics.data.total_resolved} resolved</>
-            : "—"}
-        </div>
+        <div className="paneltitle">Cumulative cost over runs</div>
+        <div className="metric-big">{fmtUsd(cost)}</div>
         <div className="spark-wrap"><Sparkline points={series} /></div>
       </div>
     </div>
