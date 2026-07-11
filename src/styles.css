@@ -342,3 +342,29 @@ button, a { outline: none; }
 
 /* nicer selection */
 ::selection { background: var(--accent-soft); }
+
+/* ============================ Refinements ============================ */
+/* empty / onboarding states — cleaner, more generous */
+.empty { padding: 56px 24px; border: 1px dashed var(--line); border-radius: var(--radius);
+  background: var(--surface); box-shadow: var(--shadow-sm); }
+.empty .big { margin-bottom: 14px; }
+.empty h2 { font-size: 19px; font-weight: 650; letter-spacing: -.01em; }
+.empty p { font-size: 13.5px; line-height: 1.6; }
+.emptyrow td { color: var(--muted); font-size: 13px; }
+
+/* stat cards: tighter label rhythm + optional accent value */
+.stat-value { line-height: 1.12; }
+.stat-label { font-weight: 500; }
+
+/* page header actions align nicely */
+.pagehead .row { flex: none; }
+.live-tag { white-space: nowrap; }
+
+/* card titles get a hair more presence */
+.card-title { letter-spacing: -.005em; }
+
+/* buttons: consistent height + press feedback */
+.iconbtn:active, .btn-fleet:active, .authbtn:active, .tab:active { transform: translateY(1px); }
+
+/* banner text color adapts to theme */
+.banner-text { color: var(--muted); font-size: 13.5px; }
