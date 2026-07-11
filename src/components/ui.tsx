@@ -58,6 +58,14 @@ export function Sparkline({ points, w = 240, h = 44 }: { points: number[]; w?: n
   );
 }
 
+export function Skeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className="skeleton pad">
+      {Array.from({ length: rows }).map((_, i) => <div key={i} className="sk-row" />)}
+    </div>
+  );
+}
+
 export function AsyncBlock<T>({
   query,
   children,
@@ -65,7 +73,7 @@ export function AsyncBlock<T>({
   query: { isLoading: boolean; error: unknown; data?: T };
   children: (data: T) => ReactNode;
 }) {
-  if (query.isLoading) return <div className="muted pad">Loading…</div>;
+  if (query.isLoading) return <Skeleton />;
   if (query.error) return <div className="error pad">Error: {String((query.error as Error)?.message ?? query.error)}</div>;
   if (query.data === undefined) return <div className="muted pad">No data.</div>;
   return <>{children(query.data)}</>;

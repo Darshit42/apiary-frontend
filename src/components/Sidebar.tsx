@@ -4,6 +4,7 @@ import type { WorkspaceOut } from "../lib/workspace";
 import { useAuthActions } from "../lib/auth";
 import { InviteDialog } from "./InviteDialog";
 import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
 
 export type View =
   | "overview" | "workspace" | "jobs" | "queue"
@@ -57,6 +58,8 @@ export function Sidebar({
       <div className="side-brand">
         <span className="logo-mark"><Logo size={24} /></span>
         <span className="word">apiary</span>
+        <span className="spacer" />
+        <ThemeToggle />
       </div>
 
       {/* Workspace / org switcher — the anchor for everything below */}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Skeleton } from "../components/ui";
 import { useJobs, useWorkspaceActions, type WorkspaceOut } from "../lib/workspace";
 
 // Real hosted-executor fix runs for the org (org-scoped server-side). Shows the
@@ -8,7 +9,7 @@ export function Jobs({ ws, canManage }: { ws: WorkspaceOut; canManage: boolean }
   const q = useJobs();
   const actions = useWorkspaceActions();
   const [resetting, setResetting] = useState(false);
-  if (q.isLoading) return <div className="pad muted">Loading jobs…</div>;
+  if (q.isLoading) return <Skeleton rows={6} />;
   if (q.error) return <div className="pad error">Could not load jobs.</div>;
   const jobs = q.data ?? [];
 
@@ -58,8 +59,10 @@ export function Jobs({ ws, canManage }: { ws: WorkspaceOut; canManage: boolean }
                 <td>
                   {j.issue_number != null ? <>#{j.issue_number} <span className="muted">{j.issue_title}</span></> : "—"}
                   {(j.error || j.veto_reason) && (
-                    <div className={`small ${j.veto_reason ? "stat-warn" : "error"}`} style={{ marginTop: 3, maxWidth: 620 }}>
-                      {j.veto_reason ? `vetoed: ${j.veto_reason}` : j.error}
+                    <div className={`small ${j.status === "failed" && j.error ? "error" : "stat-warn"}`}
+                      style={{ marginTop: 3, maxWidth: 620 }}>
+                      {j.status === "pr_opened" ? `unverified: ${j.veto_reason}`
+                        : j.veto_reason ? `vetoed: ${j.veto_reason}` : j.error}
                     </div>
                   )}
                 </td>
@@ -74,9 +77,13 @@ export function Jobs({ ws, canManage }: { ws: WorkspaceOut; canManage: boolean }
                 <td>{j.tokens || "—"}</td>
                 <td>{j.cost ? `$${j.cost.toFixed(4)}` : "—"}</td>
                 <td className="small">
-                  {j.pr_url ? <span className="mono">{j.pr_url.startsWith("http")
-                    ? <a href={j.pr_url} target="_blank" rel="noreferrer">PR</a> : j.pr_url}</span>
-                    : j.veto_reason ? <span className="pill pill-warn" title={j.veto_reason}>vetoed</span>
+                  {j.pr_url ? (
+                    <span className="mono">
+                      {j.pr_url.startsWith("http")
+                        ? <a href={j.pr_url} target="_blank" rel="noreferrer">PR ↗</a> : j.pr_url}
+                      {j.tests_passed === false && <span className="pill pill-warn" style={{ marginLeft: 6 }}>unverified</span>}
+                    </span>
+                  ) : j.status === "vetoed" ? <span className="pill pill-warn" title={j.veto_reason ?? ""}>vetoed</span>
                     : j.error ? <span className="error" title={j.error}>error</span> : "—"}
                 </td>
               </tr>
